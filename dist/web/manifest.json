@@ -1,0 +1,22 @@
+{
+  "source": "f139f855e6b9d165fb3843d88e6d258878db4d9d",
+  "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
+  "files": {
+    "musashi.mjs": {
+      "bytes": 10896,
+      "sha256": "9026b1d837422750438e3c8c4bab0c9aed5d0a4934928bfdbf4af4c8717d1347"
+    },
+    "musashi.wasm": {
+      "bytes": 523993,
+      "sha256": "fbbebce69e0dbdc1561fb7f3f7349aa5595939a7217d533b41d5aadc7f172c18"
+    },
+    "linux68k.mjs": {
+      "bytes": 5476,
+      "sha256": "340be2b90ab7f085b405c24a978477eb2be5ac5c816b0781555e39d3a2aafc4e"
+    },
+    "NOTICE.txt": {
+      "bytes": 4107,
+      "sha256": "0c72dff112cebe8cdb3d15ba2509086a3e5150bfe791581f435ed9e79e5f2a91"
+    }
+  }
+}
