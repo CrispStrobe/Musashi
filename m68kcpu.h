@@ -96,8 +96,10 @@ typedef uint32 uint64;
 #define S64(val) val
 #endif
 
+#ifndef BW68K_INTEGER_CORE
 #include "softfloat/milieu.h"
 #include "softfloat/softfloat.h"
+#endif
 
 
 /* Allow for architectures that don't have 8-bit sizes */
@@ -950,7 +952,9 @@ typedef struct
 	uint cacr;         /* Cache Control Register (m68020, unemulated) */
 	uint caar;         /* Cache Address Register (m68020, unemulated) */
 	uint ir;           /* Instruction Register */
+#ifndef BW68K_INTEGER_CORE
 	floatx80 fpr[8];     /* FPU Data Register (m68030/040) */
+#endif
 	uint fpiar;        /* FPU Instruction Address Register (m68040) */
 	uint fpsr;         /* FPU Status Register (m68040) */
 	uint fpcr;         /* FPU Control Register (m68040) */
@@ -2233,11 +2237,11 @@ static uint32 lshift32_safe(uint32 val, unsigned shift) {
 	return shift < 32 ? (val << shift) : 0;
 }
 
-static inline unsigned m68ki_bitfield_patch_offset(int32 offset) {
+static inline unsigned m68ki_bitfield_patch_offset(sint32 offset) {
 	return ((uint32)offset) % 8;
 }
 
-static inline uint32 m68ki_bitfield_patch_ea(uint32 ea, int32 offset) {
+static inline uint32 m68ki_bitfield_patch_ea(uint32 ea, sint32 offset) {
 	return ea + (offset >= 0 ? offset / 8 : -((7 - offset) / 8));
 }
 

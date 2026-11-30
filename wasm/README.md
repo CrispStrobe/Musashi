@@ -15,4 +15,6 @@ The separate Linux service runner supports a fixed RAM window, static 32-bit
 big-endian ELF, and bounded console and heap services. System calls outside
 this subset return ENOSYS. It has no host filesystem, network or process
 access. This is the ACK console program path. Booting an operating system
-requires a hardware board model and its own guest images.
+requires a hardware board model and its own guest images. The Wasm build
+uses the integer instruction set and leaves floating-point and MMU instructions
+unsupported. It does not compile Musashi’s legacy SoftFloat implementation.
