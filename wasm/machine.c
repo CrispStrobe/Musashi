@@ -17,6 +17,23 @@ static uint8_t ram[RAM_BYTES];
 static uint8_t rx[UART_CAPACITY];
 static unsigned head, queued, fault;
 static int linux_mode;
+#ifdef BW68K_SOFTFLOAT3_CORE
+static uint32_t fpu_fault_pc;
+static uint32_t fpu_fault_words;
+
+void bw68k_fpu_fault(uint32_t pc, uint16_t opcode, uint16_t extension)
+{
+    if (!fault) {
+        fault = 2;
+        fpu_fault_pc = pc;
+        fpu_fault_words = ((uint32_t)opcode << 16) | extension;
+    }
+    m68k_end_timeslice();
+}
+
+EMSCRIPTEN_KEEPALIVE uint32_t bw68k_fpu_fault_pc(void) { return fpu_fault_pc; }
+EMSCRIPTEN_KEEPALIVE uint32_t bw68k_fpu_fault_words(void) { return fpu_fault_words; }
+#endif
 static uint32_t entry;
 
 EM_JS(void, emit_byte, (unsigned value), {
@@ -28,7 +45,7 @@ EM_JS(int, linux_trap, (int trap), {
 
 static unsigned memory_fault(void)
 {
-    fault = 1;
+    if (!fault) fault = 1;
     m68k_end_timeslice();
     return 0;
 }
@@ -126,7 +143,7 @@ EMSCRIPTEN_KEEPALIVE int bw68k_run(int cycles)
 {
     if (fault || cycles < 1 || cycles > 100000) return -1;
     const int used = m68k_execute(cycles);
-    return fault ? -1 : used;
+    return fault ? -(int)fault : used;
 }
 
 EMSCRIPTEN_KEEPALIVE uint32_t bw68k_get(unsigned reg)

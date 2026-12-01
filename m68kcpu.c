@@ -1119,6 +1119,11 @@ void m68k_pulse_bus_error(void)
 /* Pulse the RESET line on the CPU */
 void m68k_pulse_reset(void)
 {
+#ifdef BW68K_SOFTFLOAT3_CORE
+	/* Give a fresh console run independent floating-point state. */
+	for (unsigned i = 0; i < 8; ++i) REG_FP[i] = (extFloat80_t){0};
+	REG_FPCR = REG_FPSR = REG_FPIAR = 0;
+#endif
 	/* Disable the PMMU on reset */
 	m68ki_cpu.pmmu_enabled = 0;
 

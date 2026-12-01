@@ -284,6 +284,10 @@ M68KMAKE_OPCODE_HANDLER_HEADER
 #include <stdio.h>
 #include "m68kcpu.h"
 extern void m68040_fpu_op0(void);
+#ifdef BW68K_SOFTFLOAT3_CORE
+extern void bw68k_fpu_op(void);
+extern void bw68k_fpu_fault(uint32_t, uint16_t, uint16_t);
+#endif
 extern void m68040_fpu_op1(void);
 extern void m68881_mmu_ops(void);
 
@@ -923,6 +927,12 @@ M68KMAKE_OP(040fpu0, 32, ., .)
 		m68040_fpu_op0();
 		return;
 	}
+#elif defined(BW68K_SOFTFLOAT3_CORE)
+	if(CPU_TYPE_IS_040_PLUS(CPU_TYPE))
+	{
+		bw68k_fpu_op();
+		return;
+	}
 #endif
 	m68ki_exception_1111();
 }
@@ -934,6 +944,12 @@ M68KMAKE_OP(040fpu1, 32, ., .)
 	if(CPU_TYPE_IS_030_PLUS(CPU_TYPE))
 	{
 		m68040_fpu_op1();
+		return;
+	}
+#elif defined(BW68K_SOFTFLOAT3_CORE)
+	if(CPU_TYPE_IS_040_PLUS(CPU_TYPE))
+	{
+		bw68k_fpu_fault(REG_PPC, REG_IR, 0);
 		return;
 	}
 #endif

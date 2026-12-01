@@ -99,6 +99,8 @@ typedef uint32 uint64;
 #ifndef BW68K_INTEGER_CORE
 #include "softfloat/milieu.h"
 #include "softfloat/softfloat.h"
+#elif defined(BW68K_SOFTFLOAT3_CORE)
+#include "softfloat_types.h"
 #endif
 
 
@@ -954,6 +956,8 @@ typedef struct
 	uint ir;           /* Instruction Register */
 #ifndef BW68K_INTEGER_CORE
 	floatx80 fpr[8];     /* FPU Data Register (m68030/040) */
+#elif defined(BW68K_SOFTFLOAT3_CORE)
+	extFloat80_t fpr[8];
 #endif
 	uint fpiar;        /* FPU Instruction Address Register (m68040) */
 	uint fpsr;         /* FPU Status Register (m68040) */
