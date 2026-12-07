@@ -44,6 +44,15 @@ test('static ELF runner executes a bounded 68K Linux process', async () => {
     await assert.rejects(runLinux68k(bytes), /entry point/);
 });
 
+test('the 68000 Linux console executes baseline instructions and rejects a 68020 opcode', async () => {
+    const {runLinux68k} = await import(url('linux68k.mjs'));
+    const exit = [0x7001, 0x7207, 0x4e40]; // exit(7)
+    assert.equal((await runLinux68k(elfWithInstructions(exit), {cpu: 68000})).exitCode, 7);
+    const extb = elfWithInstructions([0x49c0, ...exit]); // EXTB.L D0, added on the 68020
+    assert.equal((await runLinux68k(extb, {cpu: 68040})).exitCode, 7);
+    await assert.rejects(runLinux68k(extb, {cpu: 68000}), /Illegal instruction on the 68000 CPU/);
+});
+
 test('FP registers preserve a bit beyond double precision across arithmetic', async () => {
     const {runLinux68k} = await import(url('linux68k.mjs'));
     const program = elfWithInstructions([

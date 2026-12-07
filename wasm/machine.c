@@ -8,6 +8,7 @@
 #define RAM_BYTES (1024u * 1024u)
 #define BOARD_RAM 0x00100000u
 #define LINUX_RAM 0x08000000u
+#define LINUX_68000_RAM (LINUX_RAM & 0x00ffffffu)
 #define UART_STATUS 0x00f00000u
 #define UART_DATA 0x00f00002u
 #define UART_CAPACITY 256u
@@ -16,7 +17,8 @@ static uint8_t rom[ROM_BYTES];
 static uint8_t ram[RAM_BYTES];
 static uint8_t rx[UART_CAPACITY];
 static unsigned head, queued, fault;
-static int linux_mode;
+static int linux_mode, reset_vectors;
+static uint32_t ram_base;
 #ifdef BW68K_SOFTFLOAT3_CORE
 static uint32_t fpu_fault_pc;
 static uint32_t fpu_fault_words;
@@ -52,9 +54,10 @@ static unsigned memory_fault(void)
 
 unsigned int m68k_read_memory_8(unsigned int address)
 {
-    const uint32_t base = linux_mode ? LINUX_RAM : BOARD_RAM;
-    if (address >= base && address - base < RAM_BYTES)
-        return ram[address - base];
+    if (reset_vectors && address < 8)
+        return rom[address];
+    if (address >= ram_base && address - ram_base < RAM_BYTES)
+        return ram[address - ram_base];
     if (address < ROM_BYTES)
         return rom[address];
     if (!linux_mode && address == UART_STATUS)
@@ -81,9 +84,8 @@ unsigned int m68k_read_memory_32(unsigned int address)
 
 void m68k_write_memory_8(unsigned int address, unsigned int value)
 {
-    const uint32_t base = linux_mode ? LINUX_RAM : BOARD_RAM;
-    if (address >= base && address - base < RAM_BYTES)
-        ram[address - base] = (uint8_t)value;
+    if (address >= ram_base && address - ram_base < RAM_BYTES)
+        ram[address - ram_base] = (uint8_t)value;
     else if (!linux_mode && address == UART_DATA)
         emit_byte(value & 255);
     else if (linux_mode || address != UART_STATUS)
@@ -109,15 +111,38 @@ unsigned int m68k_read_disassembler_32(unsigned int a) { return m68k_read_memory
 EMSCRIPTEN_KEEPALIVE uint8_t *bw68k_rom(void) { return rom; }
 EMSCRIPTEN_KEEPALIVE uint8_t *bw68k_ram(void) { return ram; }
 
-EMSCRIPTEN_KEEPALIVE void bw68k_init(int user_mode)
+static int linux_68000_illegal(int opcode)
+{
+    (void)opcode;
+    fault = 3;
+    m68k_end_timeslice();
+    return 1;
+}
+
+static void init_machine(int user_mode, unsigned cpu_type)
 {
     linux_mode = user_mode != 0;
+    const int linux_68000 = linux_mode && cpu_type == M68K_CPU_TYPE_68000;
+    // The guest uses 32-bit pointers, but the 68000 drives 24 address bits.
+    ram_base = linux_68000 ? LINUX_68000_RAM : linux_mode ? LINUX_RAM : BOARD_RAM;
     fault = head = queued = entry = 0;
+    reset_vectors = 0;
     memset(rom, 0, sizeof rom);
     memset(ram, 0, sizeof ram);
     m68k_init();
-    m68k_set_cpu_type(linux_mode ? M68K_CPU_TYPE_68040 : M68K_CPU_TYPE_68000);
+    m68k_set_cpu_type(cpu_type);
     if (linux_mode) m68k_set_trap_instr_callback(linux_trap);
+    m68k_set_illg_instr_callback(linux_68000 ? linux_68000_illegal : NULL);
+}
+
+EMSCRIPTEN_KEEPALIVE void bw68k_init(int user_mode)
+{
+    init_machine(user_mode, user_mode ? M68K_CPU_TYPE_68040 : M68K_CPU_TYPE_68000);
+}
+
+EMSCRIPTEN_KEEPALIVE void bw68k_init_linux_68000(void)
+{
+    init_machine(1, M68K_CPU_TYPE_68000);
 }
 
 static void vector(unsigned address, uint32_t value)
@@ -136,7 +161,11 @@ EMSCRIPTEN_KEEPALIVE void bw68k_reset(uint32_t linux_entry, uint32_t linux_sp)
         vector(0, linux_sp);
         vector(4, entry);
     }
+    // The low physical addresses are RAM for a 68000 Linux guest. Expose
+    // the synthetic stack and entry vectors only during the reset pulse.
+    reset_vectors = linux_mode;
     m68k_pulse_reset();
+    reset_vectors = 0;
 }
 
 EMSCRIPTEN_KEEPALIVE int bw68k_run(int cycles)
