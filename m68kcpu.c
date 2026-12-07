@@ -48,8 +48,10 @@ extern void m68ki_build_opcode_table(void);
 #include "m68kops.h"
 #include "m68kcpu.h"
 
+#ifndef BW68K_INTEGER_CORE
 #include "m68kfpu.c"
 #include "m68kmmu.h" // uses some functions from m68kfpu.c which are static !
+#endif
 
 /* ======================================================================== */
 /* ================================= DATA ================================= */
@@ -1117,6 +1119,11 @@ void m68k_pulse_bus_error(void)
 /* Pulse the RESET line on the CPU */
 void m68k_pulse_reset(void)
 {
+#ifdef BW68K_SOFTFLOAT3_CORE
+	/* Give a fresh console run independent floating-point state. */
+	for (unsigned i = 0; i < 8; ++i) REG_FP[i] = (extFloat80_t){0};
+	REG_FPCR = REG_FPSR = REG_FPIAR = 0;
+#endif
 	/* Disable the PMMU on reset */
 	m68ki_cpu.pmmu_enabled = 0;
 

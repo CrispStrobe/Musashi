@@ -284,6 +284,10 @@ M68KMAKE_OPCODE_HANDLER_HEADER
 #include <stdio.h>
 #include "m68kcpu.h"
 extern void m68040_fpu_op0(void);
+#ifdef BW68K_SOFTFLOAT3_CORE
+extern void bw68k_fpu_op(void);
+extern void bw68k_fpu_fault(uint32_t, uint16_t, uint16_t);
+#endif
 extern void m68040_fpu_op1(void);
 extern void m68881_mmu_ops(void);
 
@@ -917,22 +921,38 @@ M68KMAKE_OP(1111, 0, ., .)
 
 M68KMAKE_OP(040fpu0, 32, ., .)
 {
+#ifndef BW68K_INTEGER_CORE
 	if(CPU_TYPE_IS_030_PLUS(CPU_TYPE))
 	{
 		m68040_fpu_op0();
 		return;
 	}
+#elif defined(BW68K_SOFTFLOAT3_CORE)
+	if(CPU_TYPE_IS_040_PLUS(CPU_TYPE))
+	{
+		bw68k_fpu_op();
+		return;
+	}
+#endif
 	m68ki_exception_1111();
 }
 
 
 M68KMAKE_OP(040fpu1, 32, ., .)
 {
+#ifndef BW68K_INTEGER_CORE
 	if(CPU_TYPE_IS_030_PLUS(CPU_TYPE))
 	{
 		m68040_fpu_op1();
 		return;
 	}
+#elif defined(BW68K_SOFTFLOAT3_CORE)
+	if(CPU_TYPE_IS_040_PLUS(CPU_TYPE))
+	{
+		bw68k_fpu_fault(REG_PPC, REG_IR, 0);
+		return;
+	}
+#endif
 	m68ki_exception_1111();
 }
 
@@ -3527,7 +3547,7 @@ M68KMAKE_OP(chk2cmp2, 8, ., pcdi)
 		sint upper_bound = m68ki_read_pcrel_8(ea + 1);
 
 		if(!BIT_F(word2))
-			compare = (int32)(int8)compare;
+			compare = (sint32)(sint8)compare;
       
 		FLAG_Z = !((upper_bound==compare) || (lower_bound==compare));  // JFF: | => ||
 
@@ -3554,7 +3574,7 @@ M68KMAKE_OP(chk2cmp2, 8, ., pcix)
 		sint upper_bound = m68ki_read_pcrel_8(ea + 1);
 
 		if(!BIT_F(word2))
-			compare = (int32)(int8)compare;
+			compare = (sint32)(sint8)compare;
 		FLAG_Z = !((upper_bound==compare) || (lower_bound==compare));  // JFF: | => ||, faster operation short circuits
 
     FLAG_C = (lower_bound <= upper_bound ? compare < lower_bound || compare > upper_bound : compare > upper_bound || compare < lower_bound) << 8;
@@ -3575,11 +3595,11 @@ M68KMAKE_OP(chk2cmp2, 8, ., .)
 		uint word2 = OPER_I_16();
 		sint compare = REG_DA[(word2 >> 12) & 15]&0xff;
 		uint ea = M68KMAKE_GET_EA_AY_8;
-		sint lower_bound = (int8)m68ki_read_8(ea);
-		sint upper_bound = (int8)m68ki_read_8(ea + 1);
+		sint lower_bound = (sint8)m68ki_read_8(ea);
+		sint upper_bound = (sint8)m68ki_read_8(ea + 1);
 
 		if(!BIT_F(word2))
-			compare = (int32)(int8)compare;
+			compare = (sint32)(sint8)compare;
       
  		FLAG_Z = !((upper_bound==compare) || (lower_bound==compare));  // JFF: | => ||
 
@@ -3600,11 +3620,11 @@ M68KMAKE_OP(chk2cmp2, 16, ., pcdi)
 		uint word2 = OPER_I_16();
 		sint compare = REG_DA[(word2 >> 12) & 15]&0xffff;
 		uint ea = EA_PCDI_16();
-		sint lower_bound = (int16)m68ki_read_pcrel_16(ea);
-		sint upper_bound = (int16)m68ki_read_pcrel_16(ea + 2);
+		sint lower_bound = (sint16)m68ki_read_pcrel_16(ea);
+		sint upper_bound = (sint16)m68ki_read_pcrel_16(ea + 2);
 
 		if(!BIT_F(word2))
-			compare = (int32)(int16)compare;
+			compare = (sint32)(sint16)compare;
  		FLAG_Z = !((upper_bound==compare) || (lower_bound==compare));  // JFF: | => ||
 
     FLAG_C = (lower_bound <= upper_bound ? compare < lower_bound || compare > upper_bound : compare > upper_bound || compare < lower_bound) << 8;
@@ -3624,11 +3644,11 @@ M68KMAKE_OP(chk2cmp2, 16, ., pcix)
 		uint word2 = OPER_I_16();
 		sint compare = REG_DA[(word2 >> 12) & 15]&0xffff;
 		uint ea = EA_PCIX_16();
-		sint lower_bound = (int16)m68ki_read_pcrel_16(ea);
-		sint upper_bound = (int16)m68ki_read_pcrel_16(ea + 2);
+		sint lower_bound = (sint16)m68ki_read_pcrel_16(ea);
+		sint upper_bound = (sint16)m68ki_read_pcrel_16(ea + 2);
 
 		if(!BIT_F(word2))
-			compare = (int32)(int16)compare;
+			compare = (sint32)(sint16)compare;
  		FLAG_Z = !((upper_bound==compare) || (lower_bound==compare));  // JFF: | => ||
 
     FLAG_C = (lower_bound <= upper_bound ? compare < lower_bound || compare > upper_bound : compare > upper_bound || compare < lower_bound) << 8;
@@ -3648,11 +3668,11 @@ M68KMAKE_OP(chk2cmp2, 16, ., .)
 		uint word2 = OPER_I_16();
 		sint compare = REG_DA[(word2 >> 12) & 15]&0xffff;
 		uint ea = M68KMAKE_GET_EA_AY_16;
-		sint lower_bound = (int16)m68ki_read_16(ea);
-		sint upper_bound = (int16)m68ki_read_16(ea + 2);
+		sint lower_bound = (sint16)m68ki_read_16(ea);
+		sint upper_bound = (sint16)m68ki_read_16(ea + 2);
 
 		if(!BIT_F(word2))
-			compare = (int32)(int16)compare;
+			compare = (sint32)(sint16)compare;
  		FLAG_Z = !((upper_bound==compare) || (lower_bound==compare));  // JFF: | => ||
 
         FLAG_C = (lower_bound <= upper_bound ? compare < lower_bound || compare > upper_bound : compare > upper_bound || compare < lower_bound) << 8;
@@ -8378,6 +8398,7 @@ M68KMAKE_OP(pflush, 32, ., .)
 
 M68KMAKE_OP(pmmu, 32, ., .)
 {
+#ifndef BW68K_INTEGER_CORE
 	if ((CPU_TYPE_IS_EC020_PLUS(CPU_TYPE)) && (HAS_PMMU))
 	{
 		m68881_mmu_ops();
@@ -8386,6 +8407,9 @@ M68KMAKE_OP(pmmu, 32, ., .)
 	{
 		m68ki_exception_1111();
 	}
+#else
+	m68ki_exception_1111();
+#endif
 }
 
 M68KMAKE_OP(reset, 0, ., .)

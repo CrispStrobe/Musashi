@@ -26,3 +26,6 @@ m68kops.?
 sim
 tags
 test_driver
+
+# Local Wasm builds and test fixtures
+.build/
