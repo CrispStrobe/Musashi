@@ -1,6 +1,6 @@
 # Musashi for Brickwright
 
-This is CrispStrobe’s fork of Karl Stenerud’s Musashi Motorola 68K emulator. It adds a WebAssembly runtime for Brickwright’s 68K bench and ACK-compiled Linux console programs. The [original Musashi documentation](readme.txt) covers the native C library, its configuration, and its license.
+This is CrispStrobe’s fork of Karl Stenerud’s Musashi Motorola 68K emulator. It adds a WebAssembly runtime for Brickwright’s 68K bench and ACK-compiled Linux console programs. The [original Musashi documentation](readme.txt) covers the native C library, its configuration, and the [original license](#original-musashi-license).
 
 ## Execution modes
 
@@ -29,3 +29,25 @@ The first test command uses the fresh build in `.build/wasm`. The second exercis
 ## Embed in Brickwright or another application
 
 Serve `linux68k.mjs`, `musashi.mjs`, and `musashi.wasm` together from the [web distribution](dist/web/). Run guest code in a dedicated worker so emulation stays off the UI thread. The Linux runner returns `stdout`, `stderr`, `exitCode`, and `cycles`. See the [distribution manifest](dist/web/manifest.json) for the source revision, compiler version, and hashes. Include the [distribution notices](dist/web/NOTICE.txt) and accompanying license files when redistributing the bundle.
+
+## Original Musashi license
+
+Copyright © 1998-2001 Karl Stenerud
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
