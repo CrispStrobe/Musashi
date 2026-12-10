@@ -1,5 +1,5 @@
 {
-  "source": "3434b29b120820b7e953ba71a66b505e4055455e",
+  "source": "6ea13bf42da02573d2e4756cb37d1a71189542fd",
   "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "files": {
     "Emscripten-AUTHORS.txt": {
@@ -39,8 +39,8 @@
       "sha256": "a327f7034ce322526eb1638ff55321942ea137c5fb4b3dc0687916dd7961ce53"
     },
     "musashi.wasm": {
-      "bytes": 362520,
-      "sha256": "f8388e9e6134b7336133990f37a53fbc8a2fa6d057c4273a4d70f22009551953"
+      "bytes": 362399,
+      "sha256": "29c0107b56821f3f9e62cfec4d6250deb989d2e21ce6968e8e61c2cea8e38062"
     }
   }
 }
