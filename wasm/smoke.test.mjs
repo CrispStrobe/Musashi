@@ -53,6 +53,20 @@ test('the 68000 Linux console executes baseline instructions and rejects a 68020
     await assert.rejects(runLinux68k(extb, {cpu: 68000}), /Illegal instruction on the 68000 CPU/);
 });
 
+test('68000 BCD and DIVU flags match the hardware (SingleStepTests 68000)', async () => {
+    const {runLinux68k} = await import(url('linux68k.mjs'));
+    const exitWith = words => runLinux68k(elfWithInstructions(
+        [0x44fc, 0x0000, ...words, 0x2200, 0x7001, 0x4e40]), {cpu: 68000}); // ... exit(D0)
+    // Invalid BCD digits: the decimal correction follows the binary half-carries.
+    assert.equal((await exitWith([0x707f, 0x7215, 0xc101])).exitCode, 0x9a); // ABCD $15,$7F
+    assert.equal((await exitWith([0x700a, 0x7200, 0x8101])).exitCode, 0x0a); // SBCD 0,$0A
+    assert.equal((await exitWith([0x7001, 0x4800])).exitCode, 0x99);         // NBCD with X clear
+    // DIVU overflow leaves the register, sets V and always clears C.
+    const overflow = [0x7200, 0x203c, 0x0001, 0x0000, 0x44fc, 0x0001, 0x80fc, 0x0001,
+        0x55c1, 0x2001]; // MOVE.L #$10000,D0; set C; DIVU #1,D0; SCS D1; MOVE.L D1,D0
+    assert.equal((await exitWith(overflow)).exitCode, 0);
+});
+
 test('FP registers preserve a bit beyond double precision across arithmetic', async () => {
     const {runLinux68k} = await import(url('linux68k.mjs'));
     const program = elfWithInstructions([

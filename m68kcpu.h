@@ -1579,6 +1579,49 @@ static inline void m68ki_set_sr_noint(uint value)
 	m68ki_set_sm_flag((value >> 11) & 6);
 }
 
+/* ABCD, SBCD and NBCD as the 68000 computes them: the decimal correction is
+ * derived from the binary half-carries, so invalid BCD digits give the
+ * hardware's result and carry, and the undocumented N and V flags match too
+ * (Flamewing's hardware-verified model; SingleStepTests 68000 agrees).
+ * Sets X, C, V, N, clears Z for a non-zero result and returns the byte.
+ */
+static inline uint m68ki_bcd_add(uint src, uint dst)
+{
+	uint sum = MASK_OUT_ABOVE_8(src) + MASK_OUT_ABOVE_8(dst) + XFLAG_AS_1();
+	uint half = ((src & dst) | (~sum & (src | dst))) & 0x88;
+	uint decimal = (((sum + 0x66) ^ sum) & 0x110) >> 1;
+	uint fix = (half | decimal) - ((half | decimal) >> 2);
+	uint res = sum + fix;
+
+	FLAG_X = FLAG_C = ((half | (sum & ~res)) & 0x80) << 1;
+	FLAG_V = ~sum & res & 0x80;
+	res = MASK_OUT_ABOVE_8(res);
+	FLAG_N = NFLAG_8(res);
+	FLAG_Z |= res;
+	return res;
+}
+
+/* dst - src - X in BCD; NBCD is m68ki_bcd_sub(operand, 0). */
+static inline uint m68ki_bcd_sub(uint src, uint dst)
+{
+	uint diff;
+	uint half;
+	uint res;
+
+	src = MASK_OUT_ABOVE_8(src);
+	dst = MASK_OUT_ABOVE_8(dst);
+	diff = dst - src - XFLAG_AS_1();
+	half = ((~dst & src) | (diff & ~dst) | (diff & src)) & 0x88;
+	res = diff - (half - (half >> 2));
+
+	FLAG_X = FLAG_C = ((half | (~diff & res)) & 0x80) << 1;
+	FLAG_V = diff & ~res & 0x80;
+	res = MASK_OUT_ABOVE_8(res);
+	FLAG_N = NFLAG_8(res);
+	FLAG_Z |= res;
+	return res;
+}
+
 /* Set the status register but don't check for interrupts nor
  * change the stack pointer
  */
