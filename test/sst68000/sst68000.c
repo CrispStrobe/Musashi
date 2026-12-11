@@ -9,6 +9,8 @@
  * "<name> FAIL <cycles> field:actual:expected ...". The CPU is the plain
  * 68000 with the repository's m68kconf.h, i.e. the configuration the
  * Brickwright Wasm bench ships (no prefetch, no address-error emulation).
+ * build.sh passes SST_CFLAGS through, so the opt-in address-error emulation
+ * can be graded with SST_CFLAGS=-DM68K_EMULATE_ADDRESS_ERROR=M68K_OPT_ON.
  */
 #include <stdio.h>
 #include <stdlib.h>

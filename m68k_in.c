@@ -3712,7 +3712,10 @@ M68KMAKE_OP(clr, 16, ., d)
 
 M68KMAKE_OP(clr, 16, ., .)
 {
-	m68ki_write_16(M68KMAKE_GET_EA_AY_16, 0);
+	uint ea = M68KMAKE_GET_EA_AY_16;
+	/* The 68000 reads the operand before clearing it */
+	m68ki_check_address_error_010_less(ea, MODE_READ, FLAG_S | FUNCTION_CODE_USER_DATA); /* auto-disable (see m68kcpu.h) */
+	m68ki_write_16(ea, 0);
 
 	FLAG_N = NFLAG_CLEAR;
 	FLAG_V = VFLAG_CLEAR;
@@ -3734,7 +3737,10 @@ M68KMAKE_OP(clr, 32, ., d)
 
 M68KMAKE_OP(clr, 32, ., .)
 {
-	m68ki_write_32(M68KMAKE_GET_EA_AY_32, 0);
+	uint ea = M68KMAKE_GET_EA_AY_32;
+	/* The 68000 reads the operand before clearing it */
+	m68ki_check_address_error_010_less(ea, MODE_READ, FLAG_S | FUNCTION_CODE_USER_DATA); /* auto-disable (see m68kcpu.h) */
+	m68ki_write_32(ea, 0);
 
 	FLAG_N = NFLAG_CLEAR;
 	FLAG_V = VFLAG_CLEAR;
@@ -5132,6 +5138,7 @@ M68KMAKE_OP(jsr, 32, ., .)
 {
 	uint ea = M68KMAKE_GET_EA_AY_32;
 	m68ki_trace_t0();				   /* auto-disable (see m68kcpu.h) */
+	m68ki_check_branch_target(ea);	   /* 68000 faults before the push (auto-disable) */
 	m68ki_push_32(REG_PC);
 	m68ki_jump(ea);
 }
@@ -6600,6 +6607,8 @@ M68KMAKE_OP(move, 16, frs, .)
 	if(CPU_TYPE_IS_000(CPU_TYPE) || FLAG_S)	/* NS990408 */
 	{
 		uint ea = M68KMAKE_GET_EA_AY_16;
+		/* The 68000 reads the destination before writing it */
+		m68ki_check_address_error_010_less(ea, MODE_READ, FLAG_S | FUNCTION_CODE_USER_DATA); /* auto-disable (see m68kcpu.h) */
 		m68ki_write_16(ea, m68ki_get_sr());
 		return;
 	}
