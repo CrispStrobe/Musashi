@@ -622,15 +622,22 @@ typedef uint32 uint64;
 /* sigjmp() on Mac OS X and *BSD in general saves signal contexts and is super-slow, use sigsetjmp() to tell it not to */
 #ifdef _BSD_SETJMP_H
 extern sigjmp_buf m68ki_aerr_trap;
-#define m68ki_set_address_error_trap(m68k) \
+#define m68ki_set_address_error_trap() \
 	if(sigsetjmp(m68ki_aerr_trap, 0) != 0) \
 	{ \
-		m68ki_exception_address_error(m68k); \
+		m68ki_exception_address_error(); \
 		if(CPU_STOPPED) \
 		{ \
-			if (m68ki_remaining_cycles > 0) \
-				m68ki_remaining_cycles = 0; \
+			SET_CYCLES(0); \
 			return m68ki_initial_cycles; \
+		} \
+		/* as below: don't re-enter the execution loop after an \
+		   address error if there are no cycles left (the loop is \
+		   do/while, so an address error on every instruction, e.g. \
+		   an odd exception vector, would otherwise never return) */ \
+		if(GET_CYCLES() <= 0) \
+		{ \
+			return m68ki_initial_cycles - GET_CYCLES(); \
 		} \
 	}
 
@@ -677,10 +684,22 @@ extern jmp_buf m68ki_aerr_trap;
 		{ \
 			m68ki_check_address_error(ADDR, WRITE_MODE, FC) \
 		}
+
+	/* 68000: a jump, branch or return to an odd address faults on the
+	 * prefetch from the target, inside the same instruction. The frame
+	 * reports the target as the access address, a program-space read with
+	 * I/N set, and target - 4 as the PC (see m68ki_stack_frame_buserr). */
+	#define m68ki_check_branch_target(NEW_PC) \
+		if (((NEW_PC) & 1) && CPU_TYPE_IS_000(CPU_TYPE)) \
+		{ \
+			REG_PC = (NEW_PC); \
+			m68ki_check_address_error(REG_PC, MODE_READ | INSTRUCTION_NO, FLAG_S | FUNCTION_CODE_USER_PROGRAM) \
+		}
 #else
 	#define m68ki_set_address_error_trap()
 	#define m68ki_check_address_error(ADDR, WRITE_MODE, FC)
 	#define m68ki_check_address_error_010_less(ADDR, WRITE_MODE, FC)
+	#define m68ki_check_branch_target(NEW_PC)
 #endif /* M68K_ADDRESS_ERROR */
 
 /* Logging */
@@ -1712,16 +1731,24 @@ static inline void m68ki_stack_frame_0010(uint sr, uint vector)
  */
 static inline void m68ki_stack_frame_buserr(uint sr)
 {
-	m68ki_push_32(REG_PC);
+	uint pc = REG_PC;
+	/* Musashi has no prefetch queue: REG_PC is already past every extension
+	 * word read so far, while the 68000's PC still trails the word in IRC by
+	 * one word during the operand accesses. */
+	if(m68ki_aerr_address != REG_PC)
+		pc -= 2;
+	else
+		pc -= 4; /* prefetch from an odd jump/branch target */
+	m68ki_push_32(pc);
 	m68ki_push_16(sr);
 	m68ki_push_16(REG_IR);
 	m68ki_push_32(m68ki_aerr_address);	/* access address */
-	/* 0 0 0 0 0 0 0 0 0 0 0 R/W I/N FC
+	/* IR15-IR5 (undefined in the manuals) R/W I/N FC
 	 * R/W  0 = write, 1 = read
 	 * I/N  0 = instruction, 1 = not
 	 * FC   3-bit function code
 	 */
-	m68ki_push_16(m68ki_aerr_write_mode | CPU_INSTR_MODE | m68ki_aerr_fc);
+	m68ki_push_16((REG_IR & 0xffe0) | m68ki_aerr_write_mode | CPU_INSTR_MODE | m68ki_aerr_fc);
 }
 
 /* Format 8 stack frame (68010).
